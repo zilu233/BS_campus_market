@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="container" id="home-page">
+    <section class="hero card">
+      <div>
+        <p class="eyebrow">Campus Market · Demo</p>
+        <h1>校园二手市场</h1>
+      </div>
+      <div id="search-bar"></div>
+    </section>
+
+    <section class="filters card" id="filters"></section>
+
+    <section class="products">
+      <div class="section-header">
+        <h2>最新上架</h2>
+      </div>
+      <div id="product-grid" class="grid"></div>
+    </section>
+  </div>
+
+  <script id="items-json" type="application/json">{{ items|tojson if items is defined else '[]' }}</script>
+{% endblock %}

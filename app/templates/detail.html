@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="container" id="detail-page">
+    <section class="detail card">
+      <img src="{{ url_for('static', filename='uploads/' ~ (item.image_file or 'default.jpg')) }}" alt="{{ item.title }}" />
+      <div class="detail-info">
+        <p class="eyebrow">{{ item.category or '其他' }} · {{ item.condition or '9成新' }}</p>
+        <h2>{{ item.title }}</h2>
+        <div class="price">¥ {{ '%.2f'|format(item.price) }}</div>
+        <div class="item-meta">{{ item.timestamp.strftime('%Y-%m-%d %H:%M') }} · 浏览 {{ item.views or 0 }}</div>
+        <p class="muted">{{ item.description }}</p>
+        <div class="seller">
+          <img class="avatar" src="https://i.pravatar.cc/80?u={{ item.author.id }}" alt="{{ item.author.username }}" />
+          <div>
+            <div>{{ item.author.username }}</div>
+            <div class="muted">联系方式：暂未提供（示例）</div>
+          </div>
+        </div>
+        <button class="btn" type="button">联系卖家</button>
+      </div>
+    </section>
+
+    <section class="products">
+      <div class="section-header">
+        <h3>类似商品</h3>
+        <p class="muted">基于相同分类的推荐</p>
+      </div>
+      <div class="grid" id="detail-reco"></div>
+    </section>
+  </div>
+
+  <script id="items-json" type="application/json">[{"id":{{ item.id }},"title":"{{ item.title }}","price":{{ '%.2f'|format(item.price) }},"condition":"{{ item.condition or '9成新' }}","category":"{{ item.category or '其他' }}","img":"{{ url_for('static', filename='uploads/' ~ (item.image_file or 'default.jpg')) }}","views":{{ item.views or 0 }},"created":"{{ item.timestamp.strftime('%Y-%m-%d') }}","desc":"{{ item.description|replace('"','\"') }}","seller":{"name":"{{ item.author.username }}","avatar":"https://i.pravatar.cc/80?u={{ item.author.id }}","contact":"暂无"}}]</script>
+{% endblock %}

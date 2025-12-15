@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+  <section class="card" style="max-width:520px;margin:0 auto;">
+    <h2>登录</h2>
+    <form method="post" novalidate class="form">
+      {{ form.hidden_tag() }}
+      <label>用户名
+        {{ form.username(class='input') }}
+        {% for error in form.username.errors %}<span class="error">{{ error }}</span>{% endfor %}
+      </label>
+      <label>密码
+        {{ form.password(class='input') }}
+        {% for error in form.password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+      </label>
+      <label class="inline">
+        {{ form.remember_me() }} {{ form.remember_me.label }}
+      </label>
+      {{ form.submit(class='btn') }}
+      <p class="muted">还没有账号？<a href="{{ url_for('main.register') }}">去注册</a></p>
+    </form>
+  </section>
+{% endblock %}

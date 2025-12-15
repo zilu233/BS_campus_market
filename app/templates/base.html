@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title or '校园二手交易市场' }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <div class="page">
+    <header id="navbar"></header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash">
+            {% for category, msg in messages %}
+              <p class="flash-{{ category }}">{{ msg }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <small>© 校园二手交易市场 · Buy & Sell Smart</small>
+      </div>
+    </footer>
+  </div>
+
+  <script id="nav-context" type="application/json">{{ {
+    'authenticated': current_user.is_authenticated,
+    'username': current_user.username if current_user.is_authenticated else None,
+    'urls': {
+      'home': url_for('main.index'),
+      'publish': url_for('main.new_item'),
+      'mine': url_for('main.user_posts', username=current_user.username) if current_user.is_authenticated else None,
+      'login': url_for('main.login'),
+      'register': url_for('main.register'),
+      'logout': url_for('main.logout')
+    }
+  }|tojson }}</script>
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
