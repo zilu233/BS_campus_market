@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="{{ url_for('service.dashboard') }}" class="btn btn-sm btn-outline-secondary">← 工作台</a>
+                        <span class="fw-bold">与 {{ other.username }} 的反馈对话</span>
+                        <span class="badge bg-secondary">{{ '卖家' if other.role == 'seller' else '买家' }}</span>
+                    </div>
+                </div>
+                {# 工单状态与分类 #}
+                <div class="card-body border-bottom py-2 bg-light">
+                    <form id="ticket-form" class="row g-2 align-items-center">
+                        <div class="col-auto">
+                            <label class="col-form-label small">工单状态</label>
+                        </div>
+                        <div class="col-auto">
+                            <select name="ticket_status" id="ticket-status" class="form-select form-select-sm" style="width: auto;">
+                                <option value="pending" {% if conv.status == 'pending' %}selected{% endif %}>待处理</option>
+                                <option value="processing" {% if conv.status == 'processing' %}selected{% endif %}>处理中</option>
+                                <option value="resolved" {% if conv.status == 'resolved' %}selected{% endif %}>已解决</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <label class="col-form-label small">问题类型</label>
+                        </div>
+                        <div class="col-auto">
+                            <select name="ticket_category" id="ticket-category" class="form-select form-select-sm" style="width: auto;">
+                                <option value="">未分类</option>
+                                <option value="订单问题" {% if conv.category == '订单问题' %}selected{% endif %}>订单问题</option>
+                                <option value="商品问题" {% if conv.category == '商品问题' %}selected{% endif %}>商品问题</option>
+                                <option value="账号问题" {% if conv.category == '账号问题' %}selected{% endif %}>账号问题</option>
+                                <option value="其他" {% if conv.category == '其他' %}selected{% endif %}>其他</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="button" id="ticket-save" class="btn btn-sm btn-outline-secondary">保存</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-body p-0">
+                    <div class="p-3" style="max-height: 400px; overflow-y: auto;">
+                        {% for msg in messages %}
+                        <div class="d-flex mb-3 {% if msg.sender_id == current_user.id %}justify-content-end{% endif %}">
+                            <div class="{% if msg.sender_id == current_user.id %}text-end{% endif %}" style="max-width: 80%;">
+                                <div class="small text-muted mb-1">
+                                    {% if msg.sender_id == current_user.id %}我（客服）{% else %}{{ other.username }}{% endif %}
+                                    · {{ msg.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                </div>
+                                <div class="rounded-3 p-2 {% if msg.sender_id == current_user.id %}bg-primary text-white{% else %}bg-light{% endif %}">
+                                    {% if msg.image_url %}
+                                    <div class="mb-{% if msg.content and msg.content != '[图片]' %}2{% else %}0{% endif %}">
+                                        <a href="{{ msg.image_url }}" target="_blank"><img src="{{ msg.image_url }}" alt="图片" class="rounded" style="max-width:200px;max-height:200px;object-fit:cover;"></a>
+                                    </div>
+                                    {% endif %}
+                                    {% if msg.content and msg.content != '[图片]' %}{{ msg.content }}{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="p-3 border-top">
+                        <form method="POST" id="msg-form" enctype="multipart/form-data">
+                            {{ form.hidden_tag() }}
+                            <div class="mb-2">
+                                <label class="form-label small text-muted">插入话术</label>
+                                <select id="quick-reply-select" class="form-select form-select-sm" style="max-width: 240px;">
+                                    <option value="">-- 选择话术插入 --</option>
+                                    {% for q in quick_replies %}
+                                    <option value="" data-content="{{ q.content|e }}">{{ q.title }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                {{ form.content(id="msg-content", class="form-control", placeholder="输入回复…", rows=3) }}
+                                <input type="file" name="image" class="form-control" accept="image/*" style="max-width:140px;">
+                                <button type="submit" class="btn btn-primary">发送</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function() {
+    var contentEl = document.getElementById('msg-content');
+    var quickSelect = document.getElementById('quick-reply-select');
+    if (quickSelect && contentEl) {
+        quickSelect.addEventListener('change', function() {
+            var opt = this.options[this.selectedIndex];
+            var content = opt && opt.getAttribute('data-content');
+            if (content) {
+                var before = contentEl.value;
+                contentEl.value = before ? before + '\n' + content : content;
+                quickSelect.selectedIndex = 0;
+            }
+        });
+    }
+    var ticketSave = document.getElementById('ticket-save');
+    var ticketStatus = document.getElementById('ticket-status');
+    var ticketCategory = document.getElementById('ticket-category');
+    if (ticketSave && ticketStatus && ticketCategory) {
+        ticketSave.addEventListener('click', function() {
+            fetch('{{ url_for("service.update_conversation_status", user_id=other.id) }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() or "" }}' },
+                body: JSON.stringify({ status: ticketStatus.value, category: ticketCategory.value || '' })
+            }).then(function(r) { return r.json(); }).then(function(data) {
+                if (data.success) { alert('已保存'); }
+            });
+        });
+    }
+})();
+</script>
+{% endblock %}

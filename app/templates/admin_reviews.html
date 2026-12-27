@@ -1,0 +1,59 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h5 class="fw-bold text-white m-0">评价管理</h5>
+    <div class="d-flex align-items-center gap-2">
+        {% if pending_review_count %}<span class="badge bg-warning text-dark">{{ pending_review_count }} 待复核</span>{% endif %}
+        <div class="btn-group btn-group-sm">
+            <a href="{{ url_for('admin.reviews') }}" class="btn btn-sm {% if need_review_filter != '1' %}btn-primary{% else %}btn-outline-primary{% endif %}">全部</a>
+            <a href="{{ url_for('admin.reviews', need_review='1') }}" class="btn btn-sm {% if need_review_filter == '1' %}btn-warning{% else %}btn-outline-warning{% endif %}">待复核</a>
+        </div>
+    </div>
+</div>
+<p class="text-muted small mb-2">含敏感词的评价会标记为待复核；可删除违规内容或标记已复核。</p>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0 align-middle">
+            <thead class="border-secondary">
+                <tr>
+                    <th class="ps-4">买家</th>
+                    <th>商品</th>
+                    <th>评分</th>
+                    <th>评价内容</th>
+                    <th>时间</th>
+                    <th class="text-end pe-4">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reviews %}
+                <tr>
+                    <td class="ps-4"><small>{{ r.buyer.username if r.buyer else '-' }}</small></td>
+                    <td><small class="text-truncate d-inline-block" style="max-width: 120px;">{{ r.product.title if r.product else '-' }}</small></td>
+                    <td>{% for i in range(r.rating) %}⭐{% endfor %}</td>
+                    <td><small class="text-truncate d-inline-block" style="max-width: 200px;">{{ r.content or '-' }}</small></td>
+                    <td>
+                        <small class="text-muted">{{ r.timestamp.strftime('%m-%d %H:%M') if r.timestamp else '-' }}</small>
+                        {% if r.need_review %}<span class="badge bg-warning text-dark ms-1">待复核</span>{% endif %}
+                    </td>
+                    <td class="text-end pe-4">
+                        {% if r.need_review %}
+                        <form action="{{ url_for('admin.review_clear_flag', id=r.id) }}" method="post" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-info">复核通过</button>
+                        </form>
+                        {% endif %}
+                        <form action="{{ url_for('admin.delete_review', id=r.id) }}" method="post" class="d-inline" onsubmit="return confirm('确认删除该条评价？');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-muted text-center py-4">暂无评价</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card p-4 text-center">
+                <img src="{{ current_user.avatar }}" class="rounded-circle mx-auto mb-3" width="120" height="120" style="object-fit: cover;">
+                <h4 class="fw-bold">{{ current_user.username }}</h4>
+                <p class="text-muted small">{{ '认证卖家' if current_user.role == 'seller' else '普通买家' }}</p>
+                {% if current_user.is_student_verified %}
+                <div class="badge bg-success mb-2"><i class="bi bi-patch-check-fill me-1"></i>学生已认证</div>
+                {% elif current_user.real_name and current_user.student_id and current_user.college %}
+                <div class="badge bg-warning text-dark mb-2">资料已提交，等待管理员认证</div>
+                {% else %}
+                <div class="badge bg-secondary mb-2">学生未认证</div>
+                {% endif %}
+                <div class="badge bg-primary mb-3">信誉分：{{ current_user.credit_score }}</div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <div class="card p-4 mb-4">
+                <h5 class="fw-bold mb-4">个人资料</h5>
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">用户名</label>
+                            {{ form.username(class="form-control") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">邮箱</label>
+                            {{ form.email(class="form-control", placeholder="选填") }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">头像链接</label>
+                        {{ form.avatar(class="form-control", placeholder="选填，留空则保持当前头像") }}
+                    </div>
+                    <hr class="my-3">
+                    <p class="text-muted small mb-2">填写真实姓名、学号和学院后，可由管理员进行学生实名认证。</p>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">真实姓名</label>
+                            {{ form.real_name(class="form-control", placeholder="选填") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">手机号</label>
+                            {{ form.phone(class="form-control", placeholder="选填") }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">学号</label>
+                        {{ form.student_id(class="form-control", placeholder="选填") }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">地址</label>
+                        {{ form.address(class="form-control", placeholder="选填，如宿舍/校区") }}
+                    </div>
+                    <hr class="my-3">
+                    <p class="text-muted small mb-2">校园学生信息（选填）</p>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">入学年份</label>
+                            {{ form.enrollment_year(class="form-control", placeholder="如 2022") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">毕业年份</label>
+                            {{ form.graduation_year(class="form-control", placeholder="如 2026") }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">学历层次</label>
+                            {{ form.student_type(class="form-select") }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">学院</label>
+                            {{ form.college(class="form-control", placeholder="选填，如计算机科学与技术学院") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">专业</label>
+                            {{ form.major(class="form-control", placeholder="选填，如软件工程") }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">个人简介</label>
+                        {{ form.bio(class="form-control", rows=2, placeholder="选填") }}
+                    </div>
+                    {{ form.submit(class="btn btn-primary") }}
+                </form>
+            </div>
+            
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card p-4 text-center">
+                        <i class="bi bi-bag display-4 text-primary mb-2"></i>
+                        <h3 class="fw-bold">{{ orders_count }}</h3>
+                        <p class="text-muted mb-0">我的订单</p>
+                        <a href="{{ url_for('buyer.my_orders') }}" class="btn btn-sm btn-outline-primary mt-2">查看</a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card p-4 text-center">
+                        <i class="bi bi-heart display-4 text-danger mb-2"></i>
+                        <h3 class="fw-bold">{{ favorites_count }}</h3>
+                        <p class="text-muted mb-0">我的收藏</p>
+                        <a href="{{ url_for('buyer.my_favorites') }}" class="btn btn-sm btn-outline-danger mt-2">查看</a>
+                    </div>
+                </div>
+                {% if current_user.role == 'seller' %}
+                <div class="col-md-6">
+                    <div class="card p-4 text-center">
+                        <i class="bi bi-box display-4 text-success mb-2"></i>
+                        <h3 class="fw-bold">{{ products_count }}</h3>
+                        <p class="text-muted mb-0">我的发布</p>
+                        <a href="{{ url_for('buyer.my_products') }}" class="btn btn-sm btn-outline-success mt-2">查看</a>
+                    </div>
+                </div>
+                {% endif %}
+                <div class="col-md-6">
+                    <div class="card p-4 text-center">
+                        <i class="bi bi-bullseye display-4 text-warning mb-2"></i>
+                        <h3 class="fw-bold">{{ bounties_count }}</h3>
+                        <p class="text-muted mb-0">我的悬赏</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

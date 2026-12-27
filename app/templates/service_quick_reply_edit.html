@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <span class="fw-bold">{{ '编辑话术' if item else '新增话术' }}</span>
+                    <a href="{{ url_for('service.quick_replies_list') }}" class="btn btn-sm btn-outline-secondary float-end">返回列表</a>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('service.quick_reply_edit', pk=item.id) if item else url_for('service.quick_reply_add') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label class="form-label">标题 <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" placeholder="例如：发货说明" value="{{ item.title if item else '' }}" required maxlength="80">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">回复内容 <span class="text-danger">*</span></label>
+                            <textarea name="content" class="form-control" rows="4" placeholder="输入话术内容，在对话中可一键插入" required>{{ item.content if item else '' }}</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <a href="{{ url_for('service.quick_replies_list') }}" class="btn btn-outline-secondary">取消</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

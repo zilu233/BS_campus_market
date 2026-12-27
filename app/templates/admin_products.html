@@ -1,0 +1,72 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h5 class="fw-bold text-white m-0">商品管理</h5>
+    <form class="d-flex gap-2 flex-wrap align-items-center" method="get" action="{{ url_for('admin.products') }}">
+        <input type="text" name="q" class="form-control form-control-sm bg-dark text-white border-secondary" style="width: 140px;" placeholder="商品标题" value="{{ q_arg }}">
+        <select name="category" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;">
+            <option value="">全部分类</option>
+            <option value="second" {% if category_filter == 'second' %}selected{% endif %}>二手闲置</option>
+            <option value="creative" {% if category_filter == 'creative' %}selected{% endif %}>校园文创</option>
+            <option value="agri" {% if category_filter == 'agri' %}selected{% endif %}>助农特产</option>
+        </select>
+        <select name="status" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;">
+            <option value="">全部状态</option>
+            <option value="1" {% if status_filter == '1' %}selected{% endif %}>在售</option>
+            <option value="0" {% if status_filter == '0' %}selected{% endif %}>下架</option>
+            <option value="2" {% if status_filter == '2' %}selected{% endif %}>已下单</option>
+            <option value="3" {% if status_filter == '3' %}selected{% endif %}>已售出</option>
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">筛选</button>
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0 align-middle">
+            <thead class="border-secondary">
+                <tr>
+                    <th class="ps-4">商品</th>
+                    <th>卖家</th>
+                    <th>分类</th>
+                    <th>状态</th>
+                    <th>价格</th>
+                    <th class="text-end pe-4">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ p.image_url }}" class="rounded" width="40" height="40" style="object-fit: cover;">
+                            <span class="small text-truncate" style="max-width: 160px;">{{ p.title }}</span>
+                        </div>
+                    </td>
+                    <td><small>{{ p.seller.username if p.seller else '-' }}</small></td>
+                    <td><span class="badge bg-dark">{{ {'second':'二手','creative':'文创','agri':'助农'}[p.category] or p.category }}</span></td>
+                    <td>
+                        <span class="badge {% if p.status==1 %}bg-success{% elif p.status==0 %}bg-secondary{% elif p.status==2 %}bg-info{% else %}bg-warning text-dark{% endif %}">
+                            {{ {0:'下架',1:'在售',2:'已下单',3:'已售出'}[p.status] }}
+                        </span>
+                        {% if p.status==0 and p.off_shelf_reason %}
+                        <span class="badge bg-dark ms-1">{{ '毕业' if p.off_shelf_reason == 'graduation' else ('长期未售' if p.off_shelf_reason == 'long_unsold' else '被举报') }}</span>
+                        {% endif %}
+                    </td>
+                    <td><small>¥{{ p.price }}</small></td>
+                    <td class="text-end pe-4">
+                        <a class="btn btn-sm btn-outline-primary me-1" href="{{ url_for('buyer.product_detail', product_id=p.id) }}" target="_blank">查看</a>
+                        <form action="{{ url_for('admin.delete_product', id=p.id) }}" method="post" class="d-inline" onsubmit="return confirm('确认强制下架该商品？');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">下架</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-muted text-center py-4">暂无商品</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_message_bubble.html" import message_bubble %}
+{% from "_chat_form.html" import chat_input %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2>
+                <i class="bi bi-chat-square-dots me-2"></i>
+                消息中心
+            </h2>
+            <p class="text-muted mt-2">买家咨询与议价请求</p>
+        </div>
+    </div>
+
+    {% if conversations %}
+    {% for conv in conversations %}
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-light">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h5 class="mb-0">
+                        <i class="bi bi-box-seam"></i> {{ conv.product.title }}
+                    </h5>
+                    <small class="text-muted">买家: {{ conv.buyer.username }}</small>
+                </div>
+                <div class="col-md-4 text-end">
+                    {% if conv.unread_count > 0 %}
+                    <span class="badge bg-danger">{{ conv.unread_count }} 条未读</span>
+                    {% endif %}
+                    <a href="{{ url_for('buyer.product_detail', product_id=conv.product.id) }}" 
+                       class="btn btn-sm btn-outline-primary ms-2">
+                        查看商品
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="messages-container mb-3" style="max-height: 300px; overflow-y: auto;">
+                {% for msg in conv.messages|reverse %}
+                <div class="{% if msg.message_type == 'price_offer' and msg.sender_id != current_user.id %}mb-1{% else %}{% endif %}">
+                {{ message_bubble(msg, current_user.id) }}
+                {% if msg.message_type == 'price_offer' and msg.sender_id != current_user.id %}
+                <div class="mb-3 {% if msg.sender_id == current_user.id %}text-end{% endif %}">
+                    <button class="btn btn-sm btn-success" 
+                            onclick="acceptOffer({{ msg.id }}, {{ msg.offer_price }})">
+                        <i class="bi bi-check-circle"></i> 接受议价
+                    </button>
+                </div>
+                {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            
+            <form id="replyForm{{ conv.product.id }}" onsubmit="replyMessage(event, {{ conv.product.id }}, {{ conv.buyer.id }}, 'replyForm{{ conv.product.id }}')">
+                <input type="file" class="d-none" id="replyForm{{ conv.product.id }}_image" accept="image/jpeg,image/png,image/webp,image/gif">
+                <div class="input-group">
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('replyForm{{ conv.product.id }}_image').click()">
+                        <i class="bi bi-image"></i>
+                    </button>
+                    <input type="text" class="form-control" placeholder="回复消息..." name="reply_content">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> 发送</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-chat-square-dots display-1 text-muted"></i>
+        <p class="text-muted mt-3">暂无买家消息</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function acceptOffer(messageId, offerPrice) {
+    if (!confirm(`确定接受议价 ¥${offerPrice} 吗？商品价格将自动更新。`)) {
+        return;
+    }
+    
+    fetch(`/seller/accept_offer/${messageId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('操作失败');
+    });
+}
+
+function replyMessage(event, productId, buyerId, formId) {
+    event.preventDefault();
+    const form = event.target;
+    const content = form.reply_content.value.trim();
+    const fileInput = document.getElementById(formId + '_image');
+    const fd = new FormData();
+    fd.append('product_id', productId);
+    fd.append('buyer_id', buyerId);
+    fd.append('content', content);
+    if (fileInput && fileInput.files[0]) fd.append('image', fileInput.files[0]);
+    if (!content && !(fileInput && fileInput.files[0])) return;
+    
+    fetch('/seller/reply_message', {
+        method: 'POST',
+        headers: {'X-CSRFToken': '{{ csrf_token() }}'},
+        body: fd
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            form.reset();
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('发送失败');
+    });
+}
+</script>
+{% endblock %}

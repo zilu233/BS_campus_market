@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <h2 class="fw-bold mb-4">商品评价</h2>
+
+            <!-- 商品信息 -->
+            <div class="card p-4 mb-4">
+                <div class="d-flex gap-3">
+                    <img src="{{ order.product.image_url }}"
+                         class="rounded"
+                         width="120"
+                         height="120"
+                         style="object-fit: cover;">
+
+                    <div class="flex-fill">
+                        <h5 class="fw-bold">{{ order.product.title }}</h5>
+                        <p class="text-muted mb-2">
+                            订单号：{{ order.order_no }}
+                        </p>
+                        <p class="text-muted mb-2">
+                            卖家：{{ order.seller.username }}
+                        </p>
+                        <p class="text-primary fs-4 fw-bold mb-0">
+                            ¥ {{ order.price }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 评价表单 -->
+            <form method="POST" class="card p-4">
+
+                {{ form.hidden_tag() }}
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">评分</label>
+
+                    {{ form.rating(
+                        class="form-control",
+                        type="number",
+                        min="1",
+                        max="5",
+                        placeholder="请输入1-5分"
+                    ) }}
+
+                    {% for error in form.rating.errors %}
+                    <div class="text-danger mt-1">
+                        {{ error }}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">评价内容</label>
+
+                    {{ form.content(
+                        class="form-control",
+                        rows="5",
+                        placeholder="请输入您的评价内容"
+                    ) }}
+
+                    {% for error in form.content.errors %}
+                    <div class="text-danger mt-1">
+                        {{ error }}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    {{ form.submit(class="btn btn-primary flex-fill") }}
+
+                    <a href="{{ url_for('buyer.my_orders') }}"
+                       class="btn btn-secondary">
+                        返回
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

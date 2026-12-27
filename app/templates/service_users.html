@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <h4 class="fw-bold mb-0"><i class="bi bi-people me-2"></i>与任意用户对话</h4>
+        <a href="{{ url_for('service.dashboard') }}" class="btn btn-outline-secondary btn-sm">返回工作台</a>
+    </div>
+    <p class="text-muted mb-4">选择下方用户即可发起对话，无需对方先联系客服。</p>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" action="{{ url_for('service.user_list') }}" class="row g-2">
+                <div class="col-auto flex-grow-1">
+                    <input type="text" name="q" class="form-control" placeholder="按用户名搜索" value="{{ q }}">
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">搜索</button>
+                </div>
+                {% if q %}
+                <div class="col-auto">
+                    <a href="{{ url_for('service.user_list') }}" class="btn btn-outline-secondary">清空</a>
+                </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">用户</th>
+                        <th>身份</th>
+                        <th>用户ID</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ u.avatar }}" class="rounded-circle" width="40" height="40" style="object-fit: cover;">
+                                <strong>{{ u.username }}</strong>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge {% if u.role == 'seller' %}bg-info{% else %}bg-secondary{% endif %}">
+                                {{ '卖家' if u.role == 'seller' else '买家' }}
+                            </span>
+                        </td>
+                        <td><small class="text-muted">{{ u.id }}</small></td>
+                        <td class="text-end pe-4">
+                            <a href="{{ url_for('service.chat_user', user_id=u.id) }}" class="btn btn-primary btn-sm">
+                                <i class="bi bi-chat-dots me-1"></i>发起对话
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-5">
+                            {% if q %}未找到匹配用户{% else %}暂无用户（仅显示买家、卖家）{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <small class="text-muted">
+                第 {{ pagination.page }} / {{ pagination.pages }} 页，共 {{ pagination.total }} 人
+            </small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('service.user_list', page=pagination.prev_num, q=q) if pagination.has_prev else '#' }}">上一页</a>
+                    </li>
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('service.user_list', page=pagination.next_num, q=q) if pagination.has_next else '#' }}">下一页</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

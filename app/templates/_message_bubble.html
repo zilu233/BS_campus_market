@@ -1,0 +1,27 @@
+{# 聊天气泡：支持文本、图片、议价 #}
+{% macro message_bubble(msg, viewer_id) %}
+<div class="mb-3 {% if msg.sender_id == viewer_id %}text-end{% endif %}">
+    <div class="d-inline-block p-3 rounded {% if msg.sender_id == viewer_id %}bg-primary text-white{% else %}bg-white border{% endif %}"
+         style="max-width: 70%;">
+        {% if msg.message_type == 'price_offer' %}
+        <div class="mb-2">
+            <i class="bi bi-tag"></i>
+            <strong>议价: ¥{{ msg.offer_price }}</strong>
+        </div>
+        {% endif %}
+        {% if msg.image_url %}
+        <div class="mb-{% if msg.content %}2{% else %}0{% endif %}">
+            <a href="{{ msg.image_url }}" target="_blank" rel="noopener">
+                <img src="{{ msg.image_url }}" alt="图片" class="rounded" style="max-width: 220px; max-height: 220px; object-fit: cover;">
+            </a>
+        </div>
+        {% endif %}
+        {% if msg.content %}
+        <p class="mb-1">{{ msg.content }}</p>
+        {% endif %}
+        <small class="{% if msg.sender_id == viewer_id %}text-white-50{% else %}text-muted{% endif %}">
+            {{ msg.created_at.strftime('%m-%d %H:%M') }}
+        </small>
+    </div>
+</div>
+{% endmacro %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+    <h4 class="fw-bold mb-4"><i class="bi bi-headset me-2"></i>客服工作台</h4>
+    {# 统计卡片 #}
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm bg-warning bg-opacity-10">
+                <div class="card-body py-3">
+                    <div class="small text-muted">待处理</div>
+                    <div class="h4 mb-0">{{ stats.pending }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm bg-info bg-opacity-10">
+                <div class="card-body py-3">
+                    <div class="small text-muted">处理中</div>
+                    <div class="h4 mb-0">{{ stats.processing }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm bg-success bg-opacity-10">
+                <div class="card-body py-3">
+                    <div class="small text-muted">已解决</div>
+                    <div class="h4 mb-0">{{ stats.resolved }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body py-3">
+                    <div class="small text-muted">工单总数</div>
+                    <div class="h4 mb-0">{{ stats.total }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span class="fw-bold">用户反馈</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="{{ url_for('service.quick_replies_list') }}" class="btn btn-sm btn-outline-secondary">话术管理</a>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('service.dashboard') }}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-primary{% endif %}">全部</a>
+                            <a href="{{ url_for('service.dashboard', status='pending') }}" class="btn btn-sm {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">待处理</a>
+                            <a href="{{ url_for('service.dashboard', status='processing') }}" class="btn btn-sm {% if status_filter == 'processing' %}btn-info{% else %}btn-outline-info{% endif %}">处理中</a>
+                            <a href="{{ url_for('service.dashboard', status='resolved') }}" class="btn btn-sm {% if status_filter == 'resolved' %}btn-success{% else %}btn-outline-success{% endif %}">已解决</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for u in users %}
+                    {% set c = conv_map.get(u.id) %}
+                    <a href="{{ url_for('service.chat_user', user_id=u.id) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ u.avatar }}" class="rounded-circle" width="40" height="40" style="object-fit: cover;">
+                            <div>
+                                <strong>{{ u.username }}</strong>
+                                <span class="badge bg-secondary ms-1">{{ '卖家' if u.role == 'seller' else '买家' }}</span>
+                                {% if c %}
+                                <span class="badge {% if c.status == 'pending' %}bg-warning{% elif c.status == 'processing' %}bg-info{% else %}bg-success{% endif %} ms-1">{{ '待处理' if c.status == 'pending' else ('处理中' if c.status == 'processing' else '已解决') }}</span>
+                                {% if c.category %}<span class="badge bg-light text-dark ms-1">{{ c.category }}</span>{% endif %}
+                                {% endif %}
+                                <div class="small text-muted">ID: {{ u.id }}</div>
+                            </div>
+                        </div>
+                        {% if unread_counts.get(u.id) %}
+                        <span class="badge bg-danger rounded-pill">{{ unread_counts[u.id] }} 条未读</span>
+                        {% endif %}
+                    </a>
+                    {% else %}
+                    <div class="list-group-item text-muted text-center py-4">暂无用户反馈{% if status_filter %}（当前筛选：{{ '待处理' if status_filter == 'pending' else ('处理中' if status_filter == 'processing' else '已解决') }}）{% endif %}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-3 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-people me-1"></i>与任意用户对话
+                </div>
+                <div class="card-body">
+                    <p class="mb-2 small">主动联系任意买家/卖家，无需对方先发起反馈。</p>
+                    <a href="{{ url_for('service.user_list') }}" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-chat-dots me-1"></i>选择用户发起对话
+                    </a>
+                </div>
+            </div>
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-danger bg-opacity-90 text-white">
+                    <i class="bi bi-flag me-1"></i>举报管理
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">查看用户举报的商品、评价等，可标记已处理或驳回。</p>
+                    <a href="{{ url_for('admin.reports') }}" class="btn btn-outline-danger btn-sm">查看举报列表</a>
+                </div>
+            </div>
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-primary text-white">与管理员沟通</div>
+                <div class="card-body">
+                    {% if admin_user %}
+                    <p class="mb-2">与管理员内部沟通、汇报问题。</p>
+                    {% if admin_unread %}<span class="badge bg-danger mb-2">{{ admin_unread }} 条未读</span>{% endif %}
+                    <a href="{{ url_for('service.chat_admin') }}" class="btn btn-primary">进入对话</a>
+                    {% else %}
+                    <p class="text-muted mb-0">未配置管理员账号</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">话术库</div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">维护常用回复，在对话中可一键插入。</p>
+                    <a href="{{ url_for('service.quick_replies_list') }}" class="btn btn-outline-secondary btn-sm">管理话术</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

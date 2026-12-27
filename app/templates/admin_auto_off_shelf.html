@@ -1,0 +1,190 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h5 class="fw-bold text-white m-0">定时任务</h5>
+    <a href="{{ url_for('admin.timeout_orders') }}" class="btn btn-sm btn-outline-warning">超时订单</a>
+</div>
+
+{# 1. 商品自动下架 #}
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>商品自动下架</span>
+        <div class="d-flex gap-2">
+            <form method="post" class="d-inline" onsubmit="return confirm('仅预览，不会实际下架。确定？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="product_off">
+                <input type="hidden" name="dry_run" value="1">
+                <button type="submit" class="btn btn-sm btn-outline-light">预览</button>
+            </form>
+            <form method="post" class="d-inline" onsubmit="return confirm('将按规则下架：① 发布人已毕业的在售商品 ② 超过设定天数无人下单且无人加购的商品。确定执行？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="product_off">
+                <button type="submit" class="btn btn-sm btn-primary">执行自动下架</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-0">① 发布人毕业（毕业年份已到期）→ 名下在售商品下架；② 长时间未售出（默认 180 天无人下单且无人加购）→ 下架。通知卖家与购物车用户，并从向量库移除。</p>
+    </div>
+</div>
+
+{# 2. 悬赏自动关闭 #}
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>悬赏自动关闭</span>
+        <div class="d-flex gap-2">
+            <form method="post" class="d-inline" onsubmit="return confirm('仅预览。确定？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="bounty_close">
+                <input type="hidden" name="dry_run" value="1">
+                <button type="submit" class="btn btn-sm btn-outline-light">预览</button>
+            </form>
+            <form method="post" class="d-inline" onsubmit="return confirm('将关闭超过设定天数仍未被接单的悬赏，并通知发布者。确定执行？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="bounty_close">
+                <button type="submit" class="btn btn-sm btn-primary">执行悬赏自动关闭</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-0">超过设定天数（默认 90 天）仍为「待接单」的悬赏自动关闭（已取消），并站内消息通知发布者。</p>
+    </div>
+</div>
+
+{# 3. 订单超时提醒 #}
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>订单/物流超时提醒</span>
+        <div class="d-flex gap-2">
+            <form method="post" class="d-inline" onsubmit="return confirm('仅预览将发送的提醒数量。确定？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="order_timeout">
+                <input type="hidden" name="dry_run" value="1">
+                <button type="submit" class="btn btn-sm btn-outline-light">预览</button>
+            </form>
+            <form method="post" class="d-inline" onsubmit="return confirm('将向超时未发货的卖家、超时未收货的买家发送站内提醒。确定执行？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="order_timeout">
+                <button type="submit" class="btn btn-sm btn-primary">发送超时提醒</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-0">待发货超过 N 天（默认 5 天）提醒卖家；待收货超过 M 天（默认 14 天）提醒买家确认收货。查看 <a href="{{ url_for('admin.timeout_orders') }}">超时订单</a> 列表。</p>
+    </div>
+</div>
+
+{# 4. 举报自动处理 #}
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>举报自动处理</span>
+        <div class="d-flex gap-2">
+            <form method="post" class="d-inline" onsubmit="return confirm('仅预览。确定？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="report_restrict">
+                <input type="hidden" name="dry_run" value="1">
+                <button type="submit" class="btn btn-sm btn-outline-light">预览</button>
+            </form>
+            <form method="post" class="d-inline" onsubmit="return confirm('被举报达到阈值的商品将自动下架并通知管理员与卖家。确定执行？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="report_restrict">
+                <button type="submit" class="btn btn-sm btn-primary">执行举报自动处理</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-0">同一商品被举报次数达到设定值（默认 3 次）则自动下架并通知卖家与管理员。举报管理见 <a href="{{ url_for('admin.reports') }}">举报管理</a>。</p>
+    </div>
+</div>
+
+{# 5. 数据清理与向量同步 #}
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>数据与内容定期清理</span>
+        <div class="d-flex gap-2">
+            <form method="post" class="d-inline" onsubmit="return confirm('仅预览清理数量。确定？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="data_cleanup">
+                <input type="hidden" name="dry_run" value="1">
+                <button type="submit" class="btn btn-sm btn-outline-light">清理预览</button>
+            </form>
+            <form method="post" class="d-inline" onsubmit="return confirm('将删除已下架超过设定天数的商品记录（默认 365 天），保留日志。确定执行？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="data_cleanup">
+                <button type="submit" class="btn btn-sm btn-danger">执行数据清理</button>
+            </form>
+            <form method="post" class="d-inline" onsubmit="return confirm('仅预览向量同步变更数。确定？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="vector_sync">
+                <input type="hidden" name="dry_run" value="1">
+                <button type="submit" class="btn btn-sm btn-outline-info">同步预览</button>
+            </form>
+            <form method="post" class="d-inline" onsubmit="return confirm('将使向量库与在售商品一致：补建缺失、移除多余。确定执行？');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="vector_sync">
+                <button type="submit" class="btn btn-sm btn-info">执行向量同步</button>
+            </form>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-0">数据清理：已下架超过设定天数（默认 365 天）的商品可物理删除，保留 CleanupLog。向量同步：在售商品与向量库一致，自动补建或移除。</p>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white">自动下架记录</div>
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0 align-middle">
+            <thead class="border-secondary">
+                <tr>
+                    <th class="ps-4">时间</th>
+                    <th>商品</th>
+                    <th>卖家</th>
+                    <th>原因</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="ps-4 small">{{ log.created_at.strftime('%Y-%m-%d %H:%M') if log.created_at else '-' }}</td>
+                    <td>{{ log.product_title or ('(已删除)' if not log.product_id else '-') }}</td>
+                    <td><small>{{ log.seller.username if log.seller else '-' }}</small></td>
+                    <td>
+                        <span class="badge {% if log.reason == 'graduation' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                            {{ '发布人毕业' if log.reason == 'graduation' else '长期未售出' }}
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-muted text-center py-4">暂无自动下架记录</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card mt-4">
+    <div class="card-header bg-secondary text-white">清理/同步日志</div>
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0 align-middle">
+            <thead class="border-secondary">
+                <tr>
+                    <th class="ps-4">时间</th>
+                    <th>操作</th>
+                    <th>详情</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in cleanup_logs %}
+                <tr>
+                    <td class="ps-4 small">{{ log.created_at.strftime('%Y-%m-%d %H:%M') if log.created_at else '-' }}</td>
+                    <td><span class="badge bg-secondary">{{ log.action }}</span></td>
+                    <td><small class="text-muted">{{ (log.detail or '')[:120] }}{% if log.detail and log.detail|length > 120 %}…{% endif %}</small></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="text-muted text-center py-3">暂无清理/同步日志</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

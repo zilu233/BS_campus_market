@@ -1,0 +1,63 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h5 class="fw-bold text-white m-0">举报管理</h5>
+    <div class="d-flex align-items-center gap-2">
+        {% if pending_count %}<span class="badge bg-danger">{{ pending_count }} 待处理</span>{% endif %}
+        <div class="btn-group btn-group-sm">
+            <a href="{{ url_for('admin.reports') }}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-primary{% endif %}">全部</a>
+            <a href="{{ url_for('admin.reports', status='pending') }}" class="btn btn-sm {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">待处理</a>
+            <a href="{{ url_for('admin.reports', status='reviewed') }}" class="btn btn-sm {% if status_filter == 'reviewed' %}btn-success{% else %}btn-outline-success{% endif %}">已处理</a>
+            <a href="{{ url_for('admin.reports', status='dismissed') }}" class="btn btn-sm {% if status_filter == 'dismissed' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">已驳回</a>
+        </div>
+    </div>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0 align-middle">
+            <thead class="border-secondary">
+                <tr>
+                    <th class="ps-4">时间</th>
+                    <th>举报人</th>
+                    <th>类型</th>
+                    <th>对象ID</th>
+                    <th>原因</th>
+                    <th>状态</th>
+                    <th class="text-end pe-4">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reports %}
+                <tr>
+                    <td class="ps-4 small">{{ r.created_at.strftime('%Y-%m-%d %H:%M') if r.created_at else '-' }}</td>
+                    <td><small>{{ r.reporter.username if r.reporter else '-' }}</small></td>
+                    <td><span class="badge bg-dark">{{ {'product':'商品','review':'评价','user':'用户'}[r.target_type] or r.target_type }}</span></td>
+                    <td><small>{{ r.target_id }}</small></td>
+                    <td><small class="text-truncate d-inline-block" style="max-width: 160px;">{{ r.reason or '-' }}</small></td>
+                    <td>
+                        <span class="badge {% if r.status == 'pending' %}bg-warning text-dark{% elif r.status == 'reviewed' %}bg-success{% else %}bg-secondary{% endif %}">
+                            {{ '待处理' if r.status == 'pending' else ('已处理' if r.status == 'reviewed' else '已驳回') }}
+                        </span>
+                        {% if r.need_review %}<span class="badge bg-danger ms-1">待复核</span>{% endif %}
+                    </td>
+                    <td class="text-end pe-4">
+                        {% if r.status == 'pending' %}
+                        <form action="{{ url_for('admin.report_resolve', id=r.id) }}" method="post" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-success">已处理</button>
+                        </form>
+                        <form action="{{ url_for('admin.report_dismiss', id=r.id) }}" method="post" class="d-inline" onsubmit="return confirm('确定驳回该举报？');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">驳回</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-muted text-center py-4">暂无举报记录</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white d-flex align-items-center">
+                    <i class="bi bi-headset me-2"></i>
+                    <span class="fw-bold">联系客服 / 问题反馈</span>
+                    <span class="ms-2 small opacity-75">与客服沟通，我们会尽快回复</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="p-3 border-bottom bg-light">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="{{ service_user.avatar }}" class="rounded-circle" width="40" height="40" style="object-fit: cover;">
+                            <div>
+                                <strong>{{ service_user.username }}</strong>
+                                <span class="badge bg-secondary ms-1">客服</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3" style="max-height: 400px; overflow-y: auto;">
+                        {% for msg in messages %}
+                        <div class="d-flex mb-3 {% if msg.sender_id == current_user.id %}justify-content-end{% endif %}">
+                            <div class="{% if msg.sender_id == current_user.id %}text-end{% endif %}" style="max-width: 80%;">
+                                <div class="small text-muted mb-1">
+                                    {% if msg.sender_id == current_user.id %}我{% else %}{{ service_user.username }}{% endif %}
+                                    · {{ msg.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                </div>
+                                <div class="rounded-3 p-2 {% if msg.sender_id == current_user.id %}bg-primary text-white{% else %}bg-light{% endif %}">
+                                    {% if msg.image_url %}
+                                    <div class="mb-{% if msg.content and msg.content != '[图片]' %}2{% else %}0{% endif %}">
+                                        <a href="{{ msg.image_url }}" target="_blank"><img src="{{ msg.image_url }}" alt="图片" class="rounded" style="max-width:200px;max-height:200px;object-fit:cover;"></a>
+                                    </div>
+                                    {% endif %}
+                                    {% if msg.content and msg.content != '[图片]' %}{{ msg.content }}{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center py-4">暂无消息，在下方输入您的问题或反馈。</p>
+                        {% endfor %}
+                    </div>
+                    <div class="p-3 border-top">
+                        <form method="POST" action="{{ url_for('buyer.service_feedback') }}" enctype="multipart/form-data">
+                            {{ form.hidden_tag() }}
+                            <div class="mb-2">
+                                <label class="form-label small text-muted">问题类型（选填）</label>
+                                <select name="category" class="form-select form-select-sm" style="max-width: 180px;">
+                                    <option value="">请选择</option>
+                                    <option value="order">订单问题</option>
+                                    <option value="product">商品问题</option>
+                                    <option value="account">账号问题</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                {{ form.content(class="form-control", placeholder="输入您的问题或反馈…", rows=2) }}
+                                <input type="file" name="image" class="form-control" accept="image/*" style="max-width:140px;">
+                                <button type="submit" class="btn btn-primary">发送</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-2">
+                <a href="{{ url_for('buyer.index') }}" class="btn btn-outline-secondary btn-sm">返回首页</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

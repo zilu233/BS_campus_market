@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+    <h4 class="fw-bold text-white mb-2">系统后台</h4>
+    <nav class="nav nav-pills gap-2 flex-wrap">
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.dashboard' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.dashboard') }}">系统概览</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.users' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.users') }}">用户管理</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.products' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.products') }}">商品管理</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.auto_off_shelf' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.auto_off_shelf') }}">自动下架</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.orders' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.orders') }}">订单管理</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.timeout_orders' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.timeout_orders') }}">超时订单</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.bounties' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.bounties') }}">悬赏管理</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.reviews' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.reviews') }}">评价管理</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.reports' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.reports') }}">举报管理</a>
+        <a class="nav-link rounded-pill {% if request.endpoint == 'admin.chat_service' %}active bg-primary{% else %}bg-dark bg-opacity-50 text-white{% endif %}" href="{{ url_for('admin.chat_service') }}">与客服沟通</a>
+    </nav>
+</div>
+{% block admin_content %}{% endblock %}
+{% endblock %}

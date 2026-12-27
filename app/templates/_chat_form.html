@@ -1,0 +1,53 @@
+{# 带图片上传的聊天输入区 #}
+{% macro chat_input(form_id, send_fn) %}
+<form id="{{ form_id }}" onsubmit="{{ send_fn }}(event)" enctype="multipart/form-data">
+    <input type="file" class="d-none" id="{{ form_id }}_image" accept="image/jpeg,image/png,image/webp,image/gif">
+    <div id="{{ form_id }}_preview" class="mb-2 d-none">
+        <img src="" alt="预览" class="rounded border" style="max-height: 80px;">
+        <button type="button" class="btn btn-sm btn-link text-danger" onclick="clearChatImage('{{ form_id }}')">移除</button>
+    </div>
+    <div class="input-group">
+        <button type="button" class="btn btn-outline-secondary" title="发送图片"
+                onclick="document.getElementById('{{ form_id }}_image').click()">
+            <i class="bi bi-image"></i>
+        </button>
+        <input type="text" class="form-control" placeholder="发送消息..." id="{{ form_id }}_text">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-send"></i>
+        </button>
+    </div>
+</form>
+<script>
+(function() {
+    var input = document.getElementById('{{ form_id }}_image');
+    if (!input) return;
+    input.addEventListener('change', function() {
+        var file = input.files[0];
+        var box = document.getElementById('{{ form_id }}_preview');
+        if (!file || !box) return;
+        var img = box.querySelector('img');
+        img.src = URL.createObjectURL(file);
+        box.classList.remove('d-none');
+    });
+})();
+function clearChatImage(formId) {
+    var input = document.getElementById(formId + '_image');
+    var box = document.getElementById(formId + '_preview');
+    if (input) input.value = '';
+    if (box) {
+        box.classList.add('d-none');
+        var img = box.querySelector('img');
+        if (img && img.src) URL.revokeObjectURL(img.src);
+        if (img) img.src = '';
+    }
+}
+function buildChatFormData(formId) {
+    var textEl = document.getElementById(formId + '_text');
+    var fileEl = document.getElementById(formId + '_image');
+    var fd = new FormData();
+    fd.append('content', (textEl && textEl.value || '').trim());
+    if (fileEl && fileEl.files[0]) fd.append('image', fileEl.files[0]);
+    return fd;
+}
+</script>
+{% endmacro %}

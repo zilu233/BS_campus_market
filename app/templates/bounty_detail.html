@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "_message_bubble.html" import message_bubble %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-9 mx-auto">
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-1"><i class="bi bi-star-fill"></i> {{ bounty.title }}</h5>
+                        <small>预算 ¥{{ bounty.budget }} · {{ bounty.status_text() }}</small>
+                    </div>
+                    {% if bounty.status == 0 and bounty.applicant_count() > 0 %}
+                    <span class="badge bg-danger">{{ bounty.applicant_count() }} 人响应</span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-0">{{ bounty.desc }}</p>
+                </div>
+            </div>
+
+            {% if is_author and ai_matches %}
+            <div class="card mb-4 border-info">
+                <div class="card-header bg-info text-white">
+                    <i class="bi bi-robot"></i> AI 智能匹配 · 在售商品
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">根据悬赏描述，从在售商品中语义检索可能满足需求的物品，并已站内信通知您与相关卖家。</p>
+                    <div class="row g-3">
+                        {% for m in ai_matches %}
+                        <div class="col-md-6">
+                            <div class="border rounded p-3 h-100">
+                                <div class="d-flex gap-2">
+                                    <img src="{{ m.product.image_url }}" class="rounded" width="64" height="64" style="object-fit:cover;">
+                                    <div class="flex-grow-1">
+                                        <a href="{{ url_for('buyer.product_detail', product_id=m.product.id) }}" class="fw-bold text-decoration-none">{{ m.product.title }}</a>
+                                        <div class="small text-muted">¥{{ m.product.price }} · {{ m.product.seller.username }}</div>
+                                        <div class="small mt-1 text-primary">{{ m.reason }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if is_author and applicants %}
+            <div class="card mb-4 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-people"></i> 响应者列表（{{ applicants|length }} 人）— 请选择一位卖家
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">多人可同时响应同一悬赏；您选定一人后，其余响应者将收到未中选通知，悬赏进入一对一沟通。</p>
+                    {% for app in applicants %}
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <strong>{{ app.user.username }}</strong>
+                                <span class="badge bg-secondary ms-1">{{ app.created_at.strftime('%m-%d %H:%M') }}</span>
+                                {% if app.product %}
+                                <div class="mt-2 d-flex align-items-center gap-2">
+                                    <img src="{{ app.product.image_url }}" width="48" height="48" class="rounded" style="object-fit:cover;">
+                                    <div>
+                                        <a href="{{ url_for('buyer.product_detail', product_id=app.product.id) }}">{{ app.product.title }}</a>
+                                        <div class="small text-muted">¥{{ app.product.price }}</div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if app.message %}
+                                <p class="mb-0 mt-2 small">{{ app.message }}</p>
+                                {% endif %}
+                            </div>
+                            <button class="btn btn-success btn-sm" onclick="selectApplicant({{ app.id }})">
+                                <i class="bi bi-check2"></i> 选择 TA
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if not is_author and bounty.status == 0 and not my_application %}
+            <div class="card mb-4">
+                <div class="card-header">响应此悬赏</div>
+                <div class="card-body">
+                    <p class="small text-muted">可同时有多人响应；发布者将从中选择一位。您可关联自己在售商品。</p>
+                    <div class="mb-3">
+                        <label class="form-label">关联在售商品（可选）</label>
+                        <select class="form-select" id="applyProductId">
+                            <option value="">不关联具体商品</option>
+                            {% for p in my_products %}
+                            <option value="{{ p.id }}">{{ p.title }} · ¥{{ p.price }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">留言</label>
+                        <textarea class="form-control" id="applyMessage" rows="2" placeholder="说明您能提供的物品或条件…"></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="applyBounty({{ bounty.id }})">
+                        <i class="bi bi-hand-thumbs-up"></i> 我要响应
+                    </button>
+                </div>
+            </div>
+            {% elif my_application %}
+            <div class="alert alert-info">您已响应该悬赏，状态：{{ my_application.status_text() }}，请等待发布者选择。</div>
+            {% endif %}
+
+            {% if bounty.status == 1 and (is_author or bounty.accepter_id == current_user.id) %}
+            <div class="text-center mb-3">
+                <a href="{{ url_for('buyer.bounty_chat', bounty_id=bounty.id) }}" class="btn btn-primary">
+                    <i class="bi bi-chat-dots"></i> 进入沟通
+                </a>
+            </div>
+            {% endif %}
+
+            <div class="text-center">
+                <a href="{{ url_for('buyer.my_bounties') }}" class="btn btn-outline-secondary btn-sm">返回我的悬赏</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function applyBounty(bountyId) {
+    const productId = document.getElementById('applyProductId')?.value || '';
+    const message = document.getElementById('applyMessage')?.value?.trim() || '';
+    fetch(`/apply_bounty/${bountyId}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}'},
+        body: JSON.stringify({product_id: productId || null, message: message})
+    }).then(r => r.json()).then(data => {
+        alert(data.message);
+        if (data.success) location.reload();
+    });
+}
+function selectApplicant(id) {
+    if (!confirm('确定选择该响应者？选定后其他响应者将收到未中选通知。')) return;
+    fetch(`/select_applicant/${id}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}'}
+    }).then(r => r.json()).then(data => {
+        alert(data.message);
+        if (data.success) window.location.href = `/bounty_chat/${data.bounty_id}`;
+    });
+}
+</script>
+{% endblock %}

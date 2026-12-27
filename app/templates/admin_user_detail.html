@@ -1,0 +1,87 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <h5 class="fw-bold text-white m-0">用户资料</h5>
+    <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary">返回用户列表</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="row align-items-center mb-4">
+            <div class="col-auto">
+                <img src="{{ user.avatar or '' }}" class="rounded-circle" width="80" height="80" style="object-fit: cover;" onerror="this.src='https://api.dicebear.com/7.x/notionists/svg?seed=Felix'">
+            </div>
+            <div class="col">
+                <h4 class="fw-bold text-white mb-1">{{ user.username }}</h4>
+                {% if user.role == 'admin' %}<span class="badge bg-danger">管理员</span>
+                {% elif user.role == 'service' %}<span class="badge bg-info">客服</span>
+                {% elif user.role == 'seller' %}<span class="badge bg-primary">卖家</span>
+                {% else %}<span class="badge bg-secondary">买家</span>{% endif %}
+                {% if user.role not in ('admin', 'service') %}
+                    {% if user.is_student_verified %}
+                    <span class="badge bg-success ms-1"><i class="bi bi-patch-check-fill me-1"></i>学生已认证</span>
+                    {% elif user.real_name and user.student_id and user.college %}
+                    <span class="badge bg-warning text-dark ms-1">待认证</span>
+                    {% else %}
+                    <span class="badge bg-secondary ms-1">认证资料未完善</span>
+                    {% endif %}
+                {% endif %}
+                <span class="badge bg-info ms-1">信誉分 {{ user.credit_score }}</span>
+                {% if user.created_at %}
+                <p class="text-muted small mb-0 mt-1">注册时间：{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <table class="table table-dark table-borderless mb-0">
+            <tbody>
+                <tr><td class="text-muted" style="width: 120px;">用户 ID</td><td>{{ user.id }}</td></tr>
+                <tr><td class="text-muted">用户名</td><td>{{ user.username }}</td></tr>
+                <tr><td class="text-muted">角色</td><td>{{ {'admin': '管理员', 'service': '客服', 'seller': '卖家', 'buyer': '买家'}.get(user.role, user.role) }}</td></tr>
+                <tr><td class="text-muted">邮箱</td><td>{{ user.email or '—' }}</td></tr>
+                <tr><td class="text-muted">真实姓名</td><td>{{ user.real_name or '—' }}</td></tr>
+                <tr><td class="text-muted">手机号</td><td>{{ user.phone or '—' }}</td></tr>
+                <tr><td class="text-muted">学号</td><td>{{ user.student_id or '—' }}</td></tr>
+                <tr><td class="text-muted">地址</td><td>{{ user.address or '—' }}</td></tr>
+                <tr><td class="text-muted">入学年份</td><td>{{ user.enrollment_year or '—' }}</td></tr>
+                <tr><td class="text-muted">毕业年份</td><td>{{ user.graduation_year or '—' }}</td></tr>
+                <tr><td class="text-muted">学院</td><td>{{ user.college or '—' }}</td></tr>
+                <tr>
+                    <td class="text-muted">学生认证</td>
+                    <td>
+                        {% if user.is_student_verified %}
+                        <span class="text-success"><i class="bi bi-patch-check-fill me-1"></i>已认证</span>
+                        {% if user.student_verified_at %}<span class="text-muted small ms-2">{{ user.student_verified_at.strftime('%Y-%m-%d %H:%M') }}</span>{% endif %}
+                        {% else %}
+                        <span class="text-muted">未认证</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr><td class="text-muted">专业</td><td>{{ user.major or '—' }}</td></tr>
+                <tr><td class="text-muted">学历层次</td><td>{{ {'undergrad': '本科', 'master': '硕士', 'doctor': '博士', 'other': '其他'}.get(user.student_type, user.student_type or '—') }}</td></tr>
+                <tr><td class="text-muted">个人简介</td><td>{{ user.bio or '—' }}</td></tr>
+                <tr><td class="text-muted">信誉分</td><td>{{ user.credit_score }}</td></tr>
+            </tbody>
+        </table>
+
+        <hr class="border-secondary my-3">
+        <div class="d-flex gap-2">
+            {% if user.role not in ('admin', 'service') %}
+            <form action="{{ url_for('admin.toggle_student_verification', id=user.id) }}" method="post" class="d-inline" onsubmit="return confirm('{% if user.is_student_verified %}确认取消该用户的学生认证？{% else %}确认真实姓名、学号和学院信息无误并通过认证？{% endif %}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if user.is_student_verified %}
+                <button type="submit" class="btn btn-sm btn-outline-warning">取消学生认证</button>
+                {% else %}
+                <button type="submit" class="btn btn-sm btn-success" {% if not (user.real_name and user.student_id and user.college) %}disabled title="请等待用户填写真实姓名、学号和学院"{% endif %}>通过学生认证</button>
+                {% endif %}
+            </form>
+            <form action="{{ url_for('admin.ban_user', id=user.id) }}" method="post" class="d-inline" onsubmit="return confirm('确认封禁用户 {{ user.username }}？封禁后账号将被删除。');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">封禁用户</button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-secondary">返回</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
